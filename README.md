@@ -139,6 +139,15 @@ GitHub Actions (`.github/workflows/deploy.yml`) runs `pnpm test` and
 prerendered routes as Cloudflare Static Assets and compiles `/`, `/kernel`,
 `/revenue-development`, `/edit`, and `/api/editor/*` into the Worker bundle.
 
+Every PR from a branch of this repo gets a preview. The build is uploaded with
+`wrangler versions upload --preview-alias pr-<number>`, which creates a Worker
+version without moving production traffic, and the job comments the URL
+(`https://pr-<number>-filpgf-site.<subdomain>.workers.dev`) on the PR, updating
+the same comment on each push. Previews answer with `X-Robots-Tag: noindex` and
+run with the production Worker secrets, so `/edit` on a preview publishes for
+real. PRs from forks get no preview, since their code would run with those
+secrets.
+
 `src/middleware.ts` (`src/lib/edge-middleware.ts`) caches `/`, `/kernel`, and
 `/revenue-development` at the edge for 1 hour (`caches.default`), keyed without
 arbitrary query strings and versioned by `CF_VERSION_METADATA.id` so every new
