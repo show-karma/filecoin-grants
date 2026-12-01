@@ -1,10 +1,11 @@
 # filpgf.io
 
 Filecoin Public Goods Funding — the public site at [www.filpgf.io](https://www.filpgf.io).
-Built with [Astro](https://astro.build) and Tailwind CSS v4, deployed to Vercel.
-Every page is prerendered except `/` and `/kernel`, which read the GAP API and
-are served on demand behind ISR. The only client-side JavaScript is the header:
-menu behaviour and the light/dark theme toggle.
+Built with [Astro](https://astro.build) and Tailwind CSS v4, deployed to Cloudflare Workers (`filpgf-site`).
+Every page is prerendered except `/`, `/kernel` and `/revenue-development`, which
+read the GAP API and are cached at the Cloudflare edge for 1 hour (plus `/edit`
+and `/api/editor/*` which always run uncached). The only client-side JavaScript
+is the header: menu behaviour and the light/dark theme toggle.
 
 ## Commands
 
@@ -13,8 +14,10 @@ menu behaviour and the light/dark theme toggle.
 | `pnpm install` | Install dependencies                            |
 | `pnpm dev`     | Dev server at `localhost:4321`                  |
 | `pnpm build`   | Type-check (`astro check`) and build to `dist/` |
-| `pnpm preview` | Serve the production build locally              |
-| `pnpm format`  | Format with Prettier                            |
+| `pnpm preview`   | Serve the production build locally              |
+| `pnpm cf:dev`    | Run the Cloudflare Worker locally (`wrangler`)  |
+| `pnpm cf:deploy` | Deploy the Worker (`wrangler deploy`)           |
+| `pnpm format`    | Format with Prettier                            |
 
 ## Structure
 
@@ -34,7 +37,8 @@ sanity.config.ts Sanity Studio, served at /studio
 
 Posts live in Sanity, not in the repo. Editors sign in at `/studio` with the
 account they were invited with (sanity.io/manage → Members) and publish from
-there; publishing triggers a Vercel deploy hook, so the site rebuilds on its own.
+there; publishing triggers a Sanity webhook (`repository_dispatch` with
+`sanity-publish`) that rebuilds and deploys via GitHub Actions.
 
 The build reads published posts through the `blog` content collection
 (`src/lib/sanity-blog.ts`). It needs `PUBLIC_SANITY_PROJECT_ID` and
@@ -129,19 +133,28 @@ Tokens are defined in `src/styles/global.css` under `@theme`.
 
 ## Deploys
 
-Vercel builds `pnpm run build`. The `@astrojs/vercel` adapter emits the static
-routes as files and `/` and `/kernel` as ISR functions revalidating every hour.
+GitHub Actions (`.github/workflows/deploy.yml`) runs `pnpm test` and
+`pnpm run build`, then deploys the Worker (`filpgf-site`, configured in
+`wrangler.jsonc`) with `wrangler deploy`. `@astrojs/cloudflare` emits the
+prerendered routes as Cloudflare Static Assets and compiles `/`, `/kernel`,
+`/revenue-development`, `/edit`, and `/api/editor/*` into the Worker bundle.
 
-Set `KARMA_API_ORIGIN` on the Vercel project to point the site at a staging or
-tunnelled indexer. One variable covers every read — `/v2/communities/*`,
-`/v2/kernel/*` and `/v2/indicators/*` are all served by the same API. It must be
-a **runtime** variable: these two pages render on demand, and a build-only value
-never reaches the function. Unset, the committed host in `src/data/site.ts` is
-used, which is what production wants.
+`src/middleware.ts` (`src/lib/edge-middleware.ts`) caches `/`, `/kernel`, and
+`/revenue-development` at the edge for 1 hour (`caches.default`), keyed without
+arbitrary query strings and versioned by `CF_VERSION_METADATA.id` so every new
+deploy invalidates cached HTML immediately. `/edit` and `/api/editor/*` are
+never cached.
 
-The CSP, cache headers, and the 301s from the retired Hugo URLs (`/propgf/*`,
-`/batches/*`) still need porting to Vercel; the `netlify.toml` that declared
-them was dead config and has been removed.
+Workers Observability (`logs` and `traces`, 100% sampling) is enabled in
+`wrangler.jsonc`. Optional client-side RUM / Core Web Vitals can be enabled
+either via Cloudflare Web Analytics on the zone or by setting the build
+variable `PUBLIC_CF_WEB_ANALYTICS_TOKEN`.
+
+Set `KARMA_API_ORIGIN` as a Worker secret/var (`wrangler secret put KARMA_API_ORIGIN`)
+to point the site at a staging or tunnelled indexer. One variable covers every
+read — `/v2/communities/*`, `/v2/kernel/*` and `/v2/indicators/*` are all served
+by the same API. Unset, the committed host in `src/data/site.ts` is used, which
+is what production wants.
 
 ## Site editor
 
@@ -186,10 +199,10 @@ anything the code can do is in reach: copy, layout, new sections, new pages.
 ### How it works
 
 ```
-/edit (browser) ──► /api/editor/* (Vercel) ──► Boat sandbox ──► agent edits ~/site
+/edit (browser) ──► /api/editor/* (Worker) ──► Boat sandbox ──► agent edits ~/site
      ▲                       │                     │            astro dev :4321
      └──── preview iframe ◄──┼──── https://<id>-4321.on.boat.dev (hot reload)
-                             └──► GitHub: editor/draft-<name> branch ──► PR ──► squash-merge to main ──► Vercel
+                             └──► GitHub: editor/draft-<name> branch ──► PR ──► squash-merge to main ──► CF Workers
 ```
 
 1. **Start.** Opening `/edit` starts a [Boat](https://docs.boat.dev) sandbox
@@ -206,7 +219,7 @@ anything the code can do is in reach: copy, layout, new sections, new pages.
 4. **Publish.** Runs `pnpm run build` (astro check + build) in the sandbox on
    the exact draft. If it passes, the server opens a pull request from
    the draft branch, squash-merges it into `main`, deletes the branch and the
-   sandbox. Vercel deploys `main` as usual. A failed check publishes nothing
+   sandbox. GitHub Actions builds and deploys `main` to Cloudflare Workers. A failed check publishes nothing
    and offers to have the agent fix it. With `EDITOR_PUBLISH_MODE=review`,
    the pull request is left open for a developer instead.
 
@@ -228,19 +241,19 @@ opening `/edit` joins it.
   anonymously; only the server's `GITHUB_TOKEN` writes to GitHub.
 - The editor never commits CI config, env files (at any depth), build and
   server code (`package.json`, the lockfile, `astro.config.mjs`,
-  `vercel.json`, `tsconfig.json`, `scripts/`, `src/pages/api/`, middleware)
-  or its own code. Publish refuses while such changes are pending, so the
-  check always builds what gets merged. Symlinks are refused. The lists are in
-  `src/lib/editor/sandbox-scripts.ts`.
+  `wrangler.jsonc`, `public/.assetsignore`, `tsconfig.json`, `scripts/`,
+  `src/pages/api/`, middleware) or its own code. Publish refuses while such
+  changes are pending, so the check always builds what gets merged. Symlinks
+  are refused. The lists are in `src/lib/editor/sandbox-scripts.ts`.
 - Publish merges only the exact tree the check built (it compares git tree
   ids), and only when the agent is idle.
-- **Trust model.** Pages and components run during the Vercel build, where the
-  project's environment variables are readable, and the editor exists to let
-  the agent change them. Anyone with the editor password can therefore change
-  code that runs at build time. Treat the password like commit access: long
-  and random (12 characters minimum is enforced), shared only with the team,
-  and rotated when someone leaves (changing it signs everyone out). Add a
-  Vercel Firewall rate-limit rule on `/api/editor/login`. Set
+- **Trust model.** Pages and components run during the CI build, where public
+  build variables are readable, and the editor exists to let the agent change
+  them. Anyone with the editor password can therefore change code that runs at
+  build time. Treat the password like commit access: long and random (12
+  characters minimum is enforced), shared only with the team, and rotated when
+  someone leaves (changing it signs everyone out). Add a Cloudflare WAF
+  rate-limit rule on `POST /api/editor/login`. Set
   `EDITOR_PUBLISH_MODE=review` to have Publish open a pull request for a
   developer instead of merging.
 - No text from the chat is ever pasted into a shell command; commands are
@@ -250,8 +263,8 @@ opening `/edit` joins it.
   check the `Origin` header.
 - The preview URL is public but unguessable, so it can load in an iframe. It
   shows the unpublished draft of a public site.
-- `/edit` and `/api/editor/*` are excluded from ISR (`astro.config.mjs`), so
-  nothing personal is cached at the edge.
+- `/edit` and `/api/editor/*` are excluded from the Worker edge cache
+  (`src/lib/edge-middleware.ts`), so nothing personal is cached at the edge.
 
 ### Setup (once)
 
@@ -270,11 +283,12 @@ opening `/edit` joins it.
      costs about $1/day plus $1 per 1,000 AI requests on Boat.
 3. **GitHub token.** A fine-grained token for `show-karma/filecoin-grants`
    only, with Contents and Pull requests set to read & write.
-4. **Vercel.** Add `BOAT_API_KEY`, `GITHUB_TOKEN`, `EDITOR_PASSWORD` (12+
-   characters, random) and `EDITOR_SESSION_SECRET` (`openssl rand -base64
-32`) as Production variables. Optional ones are listed in `.env.example`.
-   For local runs, `BOAT_API_BASE` and `GITHUB_API_BASE` point the editor at
-   stand-ins.
+4. **Cloudflare Workers.** Set `BOAT_API_KEY`, `GITHUB_TOKEN`, `EDITOR_PASSWORD`
+   (12+ characters, random) and `EDITOR_SESSION_SECRET` (`openssl rand -base64 32`)
+   on the `filpgf-site` Worker via `pnpm exec wrangler secret put <NAME>`.
+   Optional ones are listed in `.env.example`. For local runs, put secrets in
+   `.dev.vars` (for `wrangler dev`) or `.env.local` (for `astro dev`);
+   `BOAT_API_BASE` and `GITHUB_API_BASE` point the editor at stand-ins.
 
 ### Costs
 
@@ -317,8 +331,8 @@ usage is the larger cost and depends on the model chosen on Boat.
   linking to its source. The skills list is read from `skills/*/SKILL.md` at
   build time. Built by `src/lib/agent-markdown.ts`.
 - `Accept: text/markdown` on `/` returns `/home.md` (`Vary: Accept`), and on a
-  missing page returns `/404.md` with a 404. Vercel routes these, not the page:
-  `src/integrations/markdown-negotiation.ts` adds them to the adapter's
-  `.vercel/output/config.json`. Check with
+  missing page returns `/404.md` with a 404. `src/middleware.ts`
+  (`src/lib/edge-middleware.ts`) handles this ahead of the edge HTML cache so
+  Markdown and HTML variants never collide. Check with
   `curl -i -H 'Accept: text/markdown' https://www.filpgf.io/`.
 - The homepage carries Organization and WebSite JSON-LD.

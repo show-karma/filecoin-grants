@@ -1,7 +1,7 @@
 /**
  * Live Kernel inventory, read per render.
  *
- * /kernel is served on demand and cached by Vercel ISR, so this module is read
+ * /kernel is served on demand and cached at the Cloudflare edge, so this module is read
  * once per regeneration rather than once per build. `src/data/kernel.ts` keeps
  * the editorial copy the API cannot carry (tier prose, glossary, timeline);
  * this module supplies the counts, the commitments and their series.
@@ -12,7 +12,7 @@
  * on the API.
  *
  * The consequence of moving off the build is new and worth stating: a degraded
- * render is now cacheable. Under ISR an outage that happens to coincide with a
+ * render is now cacheable. With a 1-hour edge cache, an outage that happens to coincide with a
  * regeneration pins the inventory-less page in front of visitors for up to the
  * expiration window, where a build-time read could only ever fail a deploy and
  * leave the last good HTML live.
@@ -938,13 +938,13 @@ export function assembleKernelData(
 /**
  * anything other than the public production API to be read.
  *
- * `process.env` is consulted first because it is the only one of the two that
- * exists at request time: Vite inlines `import.meta.env` at build, so on a
- * deployed function it carries whatever the build machine had, frozen. Reading
- * the live process environment first means a value changed in the Vercel
- * dashboard takes effect on the next invocation rather than the next build,
- * while the inlined value still covers `astro dev` and `astro build`, where
- * Astro loads `.env` into `import.meta.env` and not into `process.env`.
+ * `process.env` is consulted first because it is the live runtime source:
+ * Vite inlines `import.meta.env` at build, so on a deployed Worker it carries
+ * whatever the build machine had, frozen. Reading `process.env` first means a
+ * secret/var updated on the Cloudflare Worker takes effect immediately rather
+ * than waiting for the next build, while the inlined value still covers
+ * `astro dev` and `astro build`, where Astro loads `.env` into
+ * `import.meta.env` and not into `process.env`.
  */
 
 async function getJson<T>(url: string): Promise<T> {
@@ -985,11 +985,11 @@ async function mapWithConcurrency<T, R>(
  * A top-level `await` here would resolve once per module instance, which on a
  * long-lived serverless instance means once per cold start — the same warm
  * instance would then answer every regeneration with the inventory it happened
- * to read first, and ISR's expiration would buy nothing. Calling it from the
+ * to read first, and edge caching would buy nothing. Calling it from the
  * frontmatter ties one read to one render.
  *
- * Also why nothing memoises the result: the cache that matters is Vercel's, in
- * front of the function, and it is the one with an expiration on it.
+ * Also why nothing memoises the result: the cache that matters is Cloudflare's
+ * edge cache (`caches.default`) in front of the render, with a 1-hour TTL.
  */
 export async function loadKernelData(): Promise<KernelData | null> {
   const origin = apiOrigin();

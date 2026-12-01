@@ -23,7 +23,7 @@ import { formatDay, headlineRevenue, loadPodsData } from "../data/pods-api";
 
 /*
  * Rendered on demand rather than at build so the pods' own figures refresh
- * without a deploy; Vercel ISR then caches the result.
+ * without a deploy; Cloudflare edge caching (`caches.default`, 1h) stores the result.
  */
 export const prerender = false;
 

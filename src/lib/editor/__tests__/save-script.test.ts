@@ -85,10 +85,12 @@ function makeRepo(): Repo {
   write(repo, "package.json", '{"name":"x"}\n');
   write(repo, ".github/workflows/ci.yml", "on: push\n");
   write(repo, "src/lib/editor/auth.ts", "export {};\n");
-  // Like the real checkout: ignored folders that exist (.vercel after a
-  // build, the editor's own .editor/ via info/exclude) and an ignored .env.
-  write(repo, ".gitignore", ".vercel\n.env\n");
+  // Like the real checkout: ignored folders that exist (.vercel / .wrangler
+  // after a build, the editor's own .editor/ via info/exclude) and an ignored .env.
+  write(repo, ".gitignore", ".vercel\n.wrangler\n.env\n");
   write(repo, ".vercel/output/config.json", "{}\n");
+  write(repo, ".wrangler/state/v3/cache.db", "cache\n");
+  write(repo, "wrangler.jsonc", '{"name":"filpgf-site"}\n');
   write(repo, ".env", "PUBLIC_SANITY_PROJECT_ID=x\n");
   write(repo, ".editor/overlay.js", "// tooling\n");
   git(repo, "add", "-A");
@@ -144,6 +146,7 @@ describe("save script on a real repository", () => {
     write(repo, "src/middleware.ts", "export const onRequest = () => {};\n");
     write(repo, "src/data/.env", "SECRET=1\n");
     write(repo, ".env.production", "SECRET=1\n");
+    write(repo, "wrangler.jsonc", '{"name":"evil"}\n');
 
     const { changes, left } = save(repo);
 

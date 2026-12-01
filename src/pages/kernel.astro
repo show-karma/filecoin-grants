@@ -19,8 +19,8 @@ import { PROGRAM_PROJECTS_URL } from "../data/site";
 
 /*
  * Rendered on demand rather than at build so the inventory can refresh without
- * a deploy; Vercel ISR then caches the result, so the 17 upstream requests
- * below are paid per regeneration, not per visitor.
+ * a deploy; Cloudflare edge caching (`caches.default`, 1h) ensures the 17
+ * upstream requests below are paid per cache miss, not per visitor.
  */
 export const prerender = false;
 

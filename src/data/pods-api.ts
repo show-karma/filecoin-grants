@@ -335,8 +335,8 @@ async function getJson<T>(url: string): Promise<T> {
 
 /**
  * Called from page frontmatter rather than at module scope: a top-level await
- * would resolve once per warm serverless instance, so every regeneration would
- * answer with whatever the instance happened to read first and ISR's
+ * would resolve once per warm Worker isolate, so every cache refresh would
+ * answer with whatever the isolate happened to read first and edge cache
  * expiration would buy nothing.
  */
 export async function loadPodsData(): Promise<PodsData | null> {

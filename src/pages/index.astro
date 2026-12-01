@@ -20,7 +20,8 @@ import { SITE, EXTERNAL, ASK_KARMA } from "../data/site";
 
 /*
  * On demand rather than prerendered so the headline stats track the API without
- * a deploy; ISR keeps that to one pair of requests per expiration window.
+ * a deploy; Cloudflare edge caching (`caches.default`, 1h) keeps that to one
+ * pair of requests per expiration window.
  */
 export const prerender = false;
 

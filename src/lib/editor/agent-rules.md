@@ -56,9 +56,11 @@ did.
 - Never edit these; the editor will not publish changes to them, and Publish
   is blocked until they are undone: `.github/`, any `.env` file,
   `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.npmrc`,
-  `astro.config.mjs`, `vercel.json`, `tsconfig.json`, `scripts/`,
-  `src/pages/api/`, `src/middleware*`, `src/pages/edit.astro`,
-  `src/lib/editor/`, `src/components/editor/`.
+  `astro.config.mjs`, `vercel.json`, `wrangler.jsonc`, `wrangler.toml`,
+  `wrangler.json`, `public/.assetsignore`, `public/_headers`,
+  `public/_redirects`, `tsconfig.json`, `scripts/`, `src/pages/api/`,
+  `src/middleware*`, `src/lib/edge-middleware.ts`, `src/lib/runtime-env.ts`,
+  `src/pages/edit.astro`, `src/lib/editor/`, `src/components/editor/`.
 - Never read or print environment variables or secrets, and never add code
   that does.
 - Never put secrets, keys or passwords into the site.

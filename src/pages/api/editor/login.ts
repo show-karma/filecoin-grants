@@ -45,7 +45,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     !passwordMatches(body.password, password)
   ) {
     // Slows down guessing from one client. Parallel guessing needs a real
-    // limit: see "Safety" in the README (Vercel firewall rule).
+    // limit: see "Safety" in the README (Cloudflare WAF rate-limit rule).
     await new Promise((r) => setTimeout(r, 800));
     return json({ error: "That password is not right." }, 401);
   }
