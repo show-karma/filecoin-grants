@@ -326,7 +326,7 @@ describe("handleEdgeRequest", () => {
     expect(cache.store.size).toBe(0);
   });
 
-  it("serves /404.md with status 404 when Markdown is requested for missing pages", async () => {
+  it("serves /404.md with status 404 and Vary: Accept when Markdown is requested for public missing pages", async () => {
     const fetchAsset = makeAssetFetcher(defaultAssets);
 
     const md404 = await handleEdgeRequest({
@@ -342,6 +342,7 @@ describe("handleEdgeRequest", () => {
     });
     expect(md404.status).toBe(404);
     expect(md404.headers.get("Content-Type")).toBe(MARKDOWN_CONTENT_TYPE);
+    expect(md404.headers.get("Vary")).toBe("Accept");
     expect(await md404.text()).toBe("# Page Not Found\n");
 
     const html404 = await handleEdgeRequest({
@@ -357,7 +358,33 @@ describe("handleEdgeRequest", () => {
     });
     expect(html404.status).toBe(404);
     expect(html404.headers.get("Content-Type")).toBe("text/html");
+    expect(html404.headers.get("Vary")).toBe("Accept");
     expect(await html404.text()).toBe("<html>404</html>");
+  });
+
+  it("keeps editor API 404 JSON responses unchanged even when Accept includes text/markdown", async () => {
+    const fetchAsset = makeAssetFetcher(defaultAssets);
+
+    const res = await handleEdgeRequest({
+      request: new Request("https://www.filpgf.io/api/editor/shot?id=abc", {
+        headers: { Accept: "text/markdown" },
+      }),
+      next: async () =>
+        new Response('{"error":"No screenshot."}', {
+          status: 404,
+          headers: {
+            "Content-Type": "application/json",
+            "Cache-Control": "no-store",
+          },
+        }),
+      fetchAsset,
+    });
+
+    expect(res.status).toBe(404);
+    expect(res.headers.get("Content-Type")).toBe("application/json");
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expect(await res.text()).toBe('{"error":"No screenshot."}');
+    expect(fetchAsset).not.toHaveBeenCalled();
   });
 
   it("sets X-Robots-Tag: noindex, nofollow on *.workers.dev only", async () => {

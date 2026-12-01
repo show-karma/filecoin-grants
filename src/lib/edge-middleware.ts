@@ -65,6 +65,8 @@ export async function handleEdgeRequest(
   const method = request.method.toUpperCase();
   const isReadMethod = method === "GET" || method === "HEAD";
   const normalizedPath = normalizePath(url.pathname);
+  const isEditorPath =
+    normalizedPath === "/edit" || normalizedPath.startsWith("/api/editor/");
   const wantsMarkdown = isReadMethod && acceptsMarkdown(request);
   const isWorkersDev = url.hostname.toLowerCase().endsWith(".workers.dev");
 
@@ -136,20 +138,24 @@ export async function handleEdgeRequest(
   // 3. Render downstream Astro route / API endpoint.
   const response = await next();
 
-  // 4. Serve Markdown 404 when the client asked for Markdown.
-  if (response.status === 404 && wantsMarkdown) {
-    const asset = await fetchAsset("/404.md");
-    if (asset && asset.ok) {
-      void response.body?.cancel?.().catch(() => {});
-      return finalize(
-        asset,
-        {
-          "Content-Type": MARKDOWN_CONTENT_TYPE,
-          "Cache-Control": MARKDOWN_CACHE_CONTROL,
-        },
-        { status: 404 },
-      );
+  // 4. Negotiate Markdown vs HTML 404 for public missing pages (skip editor API/UI).
+  if (response.status === 404 && !isEditorPath) {
+    if (wantsMarkdown) {
+      const asset = await fetchAsset("/404.md");
+      if (asset && asset.ok) {
+        void response.body?.cancel?.().catch(() => {});
+        return finalize(
+          asset,
+          {
+            "Content-Type": MARKDOWN_CONTENT_TYPE,
+            Vary: "Accept",
+            "Cache-Control": MARKDOWN_CACHE_CONTROL,
+          },
+          { status: 404 },
+        );
+      }
     }
+    return finalize(response, { Vary: "Accept" });
   }
 
   // 5. Store successful HTML renders for allowlisted SSR pages in edge cache.

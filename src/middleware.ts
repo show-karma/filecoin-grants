@@ -18,13 +18,17 @@ export const onRequest = defineMiddleware(async (context, next) => {
     (globalThis as { caches?: { default?: EdgeCache } }).caches?.default ?? null;
 
   const fetchAsset = async (pathname: string): Promise<Response | null> => {
+    const assetUrl = new URL(pathname, context.request.url);
     if (assets) {
       const res = await assets.fetch(
-        new Request(new URL(pathname, context.request.url), { method: "GET" }),
+        new Request(assetUrl, { method: "GET" }),
       );
       return res.ok ? res : null;
     }
-    const res = await context.rewrite(pathname);
+    const res = await fetch(assetUrl, {
+      method: "GET",
+      headers: { Accept: "text/plain" },
+    });
     return res.ok ? res : null;
   };
 
