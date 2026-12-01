@@ -132,6 +132,7 @@ export class Boat {
       method,
       headers: {
         Authorization: `Bearer ${this.apiKey}`,
+        "User-Agent": "filpgf-site-editor",
         ...(opts.body === undefined
           ? {}
           : { "Content-Type": "application/json" }),
