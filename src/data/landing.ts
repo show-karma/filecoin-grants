@@ -363,7 +363,7 @@ export const REPORT_CADENCES: ReportCadence[] = [
   {
     cadence: "Monthly",
     title: "ProPGF Monthly Report",
-    description: "Monthly report of active funding across ProPGF programs",
+    description: "Monthly report of active funding across ProPGF programs.",
     linkText: "Latest: July 2026",
     href: reportUrl("monthlyPods"),
     links: [
