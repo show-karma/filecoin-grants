@@ -1,0 +1,49 @@
+// Cloudflare Workers config for filecoin-grants (filpgf.io / www.filpgf.io).
+//
+// Runtime secrets (set via `wrangler secret put`, never in `vars`):
+//   - BOAT_API_KEY
+//   - GITHUB_TOKEN
+//   - EDITOR_PASSWORD
+//   - EDITOR_SESSION_SECRET
+// Optional runtime overrides (also set via `wrangler secret put` or dashboard):
+//   - KARMA_API_ORIGIN
+//   - EDITOR_AGENT_PROVIDER, EDITOR_AGENT_MODEL, EDITOR_PUBLISH_MODE,
+//     EDITOR_FAST_MODEL, EDITOR_EFFORT_QUICK, EDITOR_EFFORT_DEEP,
+//     EDITOR_MODEL_QUICK, EDITOR_MODEL_DEEP, BOAT_TEMPLATE, BOAT_ENVIRONMENT,
+//     GITHUB_REPO
+//
+// Deployed strictly to *.workers.dev until validated; DNS/zone routing for
+// www.filpgf.io is configured separately in Cloudflare (app.filpgf.io is served
+// by gap-app-v2-production and must not be modified here).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "filpgf-site",
+  "main": "./dist/_worker.js/index.js",
+  // >= 2025-04-01 enables nodejs_compat_populate_process_env automatically.
+  "compatibility_date": "2026-01-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": true,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "none"
+  },
+  // Used by src/middleware.ts to version edge cache keys per deployment.
+  "version_metadata": {
+    "binding": "CF_VERSION_METADATA"
+  },
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "invocation_logs": true
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    }
+  }
+}

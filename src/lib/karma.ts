@@ -1,7 +1,7 @@
 /**
  * Per-render reads from the Karma GAP API.
  *
- * The homepage is served on demand and cached by Vercel ISR, so these run once
+ * The homepage is served on demand and cached at the Cloudflare edge, so these run once
  * per regeneration rather than once per build, and the page ships no client
  * JavaScript either way.
  *

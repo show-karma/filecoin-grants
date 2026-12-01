@@ -77,8 +77,8 @@ const SDK_INSTALL = `mkdir -p ${SDK_DIR} && cd ${SDK_DIR} && { [ -f package.json
  * Publish refuses while any are pending.
  *
  * - CI config and env files: a workflow or env file can reach secrets.
- * - Build and server code: package scripts, the Astro/Vercel config,
- *   middleware and API routes run during the Vercel build or on the server,
+ * - Build and server code: package scripts, the Astro/Cloudflare config,
+ *   middleware and API routes run during the CI build or on the Worker,
  *   where the project's secrets are. Pages and components also run at build,
  *   but they are what the editor exists to change; this list removes the
  *   places where a change is never needed for content.
@@ -103,8 +103,16 @@ export const PROTECTED_FILES = [
   ".npmrc",
   "astro.config.mjs",
   "vercel.json",
+  "wrangler.jsonc",
+  "wrangler.toml",
+  "wrangler.json",
+  "public/.assetsignore",
+  "public/_headers",
+  "public/_redirects",
   "tsconfig.json",
   "src/pages/edit.astro",
+  "src/lib/edge-middleware.ts",
+  "src/lib/runtime-env.ts",
 ];
 /** For people: the list as the README and the UI describe it. */
 export const PROTECTED = [
@@ -119,7 +127,7 @@ export const PROTECTED = [
  * so they can never be staged. They must stay out of the staging pathspecs:
  * git refuses a pathspec that names an ignored path that exists.
  */
-export const IGNORED_PROTECTED_DIRS = [".editor", ".vercel"];
+export const IGNORED_PROTECTED_DIRS = [".editor", ".vercel", ".wrangler"];
 
 export function isProtected(path: string): boolean {
   if (
@@ -353,8 +361,8 @@ export const SAVE_SCRIPT = saveScript();
 
 /**
  * The publish check: records the tree it is about to build (what a save would
- * commit right now), then runs the same type check and build as CI and
- * Vercel. Publish refuses if the saved tree differs from the built one.
+ * commit right now), then runs the same type check and build as CI. Publish
+ * refuses if the saved tree differs from the built one.
  */
 export function buildCommand(dirs: Dirs = DIRS): string {
   return [

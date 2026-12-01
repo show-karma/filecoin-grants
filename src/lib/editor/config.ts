@@ -1,19 +1,11 @@
 /*
- * Editor settings, read at request time.
- *
- * `process.env` first because on Vercel it is the only source that exists at
- * request time; `import.meta.env` covers `astro dev`, where Astro loads .env
- * files into it and not into process.env. (Same reasoning as api-origin.ts.)
+ * Editor settings, read at request time via `readRuntimeEnv`:
+ * Cloudflare Worker bindings (`runtime.env` via AsyncLocalStorage) first, then
+ * Node `process.env` (tests/scripts), then `import.meta.env` (`astro dev`).
  */
+import { readRuntimeEnv } from "../runtime-env.ts";
 
-function read(name: string): string | undefined {
-  const runtime = (
-    globalThis as { process?: { env?: Record<string, string | undefined> } }
-  ).process?.env?.[name];
-  const build = (import.meta.env as Record<string, string | undefined>)[name];
-  const value = runtime || build;
-  return value && value.trim() ? value.trim() : undefined;
-}
+const read = readRuntimeEnv;
 
 export type EditorConfig = {
   boatApiKey: string;

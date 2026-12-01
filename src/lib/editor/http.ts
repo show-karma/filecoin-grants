@@ -34,11 +34,9 @@ export function currentEditor(
   return readSessionToken(context.cookies.get(COOKIE_NAME)?.value, key);
 }
 
-/** Writes must come from this site's own pages. SameSite=Strict covers most of it; this is belt and braces. */
 /**
- * A write must come from a page of this site. Behind Vercel's proxy the
- * request URL names the function, not the site, so the host the visitor
- * used is the forwarded one.
+ * A write must come from a page of this site. Behind an edge proxy or Worker
+ * route, the forwarded host carries the visitor-facing domain.
  */
 function sameOrigin(request: Request): boolean {
   if (request.method === "GET" || request.method === "HEAD") return true;

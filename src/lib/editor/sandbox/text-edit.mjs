@@ -35,6 +35,8 @@ export const SKIP = [
   "src/components/editor",
   "src/middleware",
   "src/pages/edit.astro",
+  "src/lib/edge-middleware.ts",
+  "src/lib/runtime-env.ts",
 ];
 const CODE = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".json"]);
 

@@ -13,6 +13,8 @@ node_modules/
 # logs
 *.log
 .vercel
+.wrangler/
+.dev.vars
 
 # local overrides (point the build at a local API/widget/app)
 .env.local

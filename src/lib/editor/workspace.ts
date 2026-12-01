@@ -2,7 +2,7 @@
  * The editing workspace: one Boat sandbox at a time, started from the
  * template, with the site checked out, the preview running and an agent
  * working in it. Drafts are saved to the `editor/draft` branch on GitHub after
- * every turn; Publish merges that branch into main and Vercel deploys it.
+ * every turn; Publish merges that branch into main and GitHub Actions deploys it to Cloudflare Workers.
  *
  * Nothing is stored on our side. The live sandbox is found by name on Boat,
  * the draft is a branch on GitHub, and what has been saved is a git tag inside
@@ -1146,7 +1146,7 @@ export class Workspace {
    * After a passing build: saves the last changes, checks they are exactly
    * what was built, opens (or reuses) a pull request from the draft branch and
    * squash-merges it (or, in review mode, leaves it for a developer), then
-   * closes the session. Vercel deploys main as usual.
+   * closes the session. GitHub Actions deploys main to Cloudflare Workers as usual.
    */
   async ship(
     sandbox: Sandbox,

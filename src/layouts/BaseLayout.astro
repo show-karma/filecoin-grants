@@ -4,7 +4,6 @@ import SiteHeader from "../components/SiteHeader.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 import { SITE } from "../data/site";
 import { MAIN_NAV } from "../data/nav";
-import Analytics from "@vercel/analytics/astro";
 
 type Props = {
   title: string;
@@ -45,6 +44,7 @@ const accentStyle = ACCENTS[accent]
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const shareImage = new URL("/apple-touch-icon.png", Astro.site).href;
 const fullTitle = title === SITE.title ? title : `${title} · ${SITE.title}`;
+const cfWebAnalyticsToken = import.meta.env.PUBLIC_CF_WEB_ANALYTICS_TOKEN;
 ---
 
 <!doctype html>
@@ -127,6 +127,15 @@ const fullTitle = title === SITE.title ? title : `${title} · ${SITE.title}`;
       <slot />
     </main>
     <SiteFooter />
-    <Analytics />
+    {
+      cfWebAnalyticsToken && (
+        <script
+          is:inline
+          defer
+          src="https://static.cloudflareinsights.com/beacon.min.js"
+          data-cf-beacon={JSON.stringify({ token: cfWebAnalyticsToken })}
+        />
+      )
+    }
   </body>
 </html>

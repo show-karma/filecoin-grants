@@ -1,4 +1,5 @@
 import { KARMA } from "../data/site";
+import { readRuntimeEnv } from "./runtime-env";
 
 /**
  * Where every build-time and per-render read of the Karma API goes.
@@ -13,19 +14,16 @@ import { KARMA } from "../data/site";
  * has. Unset, which is the normal case including production, it is the real
  * API from src/data/site.ts.
  *
- * `process.env` is read first because it is the only source that exists at
- * request time: Vite inlines `import.meta.env` at build, so on a deployed
- * function that value is frozen to whatever the build machine saw and would
- * ignore the Vercel dashboard forever. The inlined value still covers
- * `astro dev` and `astro build`, where Astro loads `.env` into
- * `import.meta.env` and not into `process.env`.
+ * `readRuntimeEnv` checks Cloudflare Worker bindings (`runtime.env` via
+ * AsyncLocalStorage) first, then Node `process.env`, then build-time
+ * `import.meta.env` (`astro dev` / `astro build`).
  *
- * To override on Vercel, set `KARMA_API_ORIGIN` as a runtime variable on the
- * project — a build-only value never reaches the ISR function.
+ * To override in production/staging, set `KARMA_API_ORIGIN` as a Worker
+ * secret/var (via `wrangler secret put` or the Cloudflare dashboard).
  */
 export function apiOrigin(): string {
-  const atRuntime = (globalThis as { process?: { env?: Record<string, string | undefined> } })
-    .process?.env?.KARMA_API_ORIGIN;
-  const atBuild = import.meta.env?.KARMA_API_ORIGIN as string | undefined;
-  return (atRuntime || atBuild || KARMA.apiHost).replace(/\/+$/, "");
+  return (readRuntimeEnv("KARMA_API_ORIGIN") || KARMA.apiHost).replace(
+    /\/+$/,
+    "",
+  );
 }

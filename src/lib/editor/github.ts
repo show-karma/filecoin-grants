@@ -2,7 +2,7 @@
  * The GitHub side of the editor: saving a draft commit and publishing it.
  *
  * Everything goes through the REST API with a token that lives only on the
- * server (Vercel). The sandbox never holds GitHub credentials: it clones the
+ * server (Cloudflare Worker). The sandbox never holds GitHub credentials: it clones the
  * public repo anonymously, and the server reads the changed files out of it
  * and writes them here.
  */
