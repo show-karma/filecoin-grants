@@ -152,3 +152,10 @@ export const SITE = {
     "Filecoin's public goods funding puts capital behind the infrastructure, growth work, and research the network depends on. This is where that work is tracked — objective by objective, milestone by milestone.",
   administeredBy: "administered by the Blueshift Foundation",
 } as const;
+
+/**
+ * Site-wide notice banner, shown above the header on every page. Set to
+ * `null` to hide it.
+ */
+export const ANNOUNCEMENT: string | null =
+  "Please note: all project proposals, milestones, and invoices submitted after December 15, 2026 will be reviewed in the new year. Wishing everyone in the Filecoin community a happy holiday!";
