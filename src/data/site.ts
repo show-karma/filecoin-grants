@@ -158,4 +158,4 @@ export const SITE = {
  * `null` to hide it.
  */
 export const ANNOUNCEMENT: string | null =
-  "Please note: all project proposals, milestones, and invoices submitted after December 15, 2026 will be reviewed in the new year.";
+  "Please note: all project proposals, milestones, and invoices submitted after December 15, 2026 will be reviewed in the new year. Wishing everyone in the Filecoin community a happy holiday!";
